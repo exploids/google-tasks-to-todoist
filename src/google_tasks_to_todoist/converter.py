@@ -1,7 +1,9 @@
 import csv
 import json
 import os
-from datetime import datetime
+
+from .dates import get_task_dates
+
 
 def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_priority, include_completed):
     """
@@ -61,13 +63,8 @@ def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_
         
         indent = get_indent_level(task['id'])
 
-        due_date = ''
-        if 'due' in task:
-            try:
-                due_datetime = datetime.fromisoformat(task['due'].replace('Z', '+00:00'))
-                due_date = due_datetime.strftime('%Y-%m-%d %H:%M')
-            except ValueError:
-                pass # Ignore invalid date formats
+        scheduled = get_task_dates(task).scheduled
+        todoist_date = scheduled.strftime('%Y-%m-%d %H:%M') if scheduled is not None else ''
 
         tasks_to_export.append({
             'TYPE': 'task',
@@ -77,7 +74,7 @@ def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_
             'INDENT': indent,
             'AUTHOR': '',
             'RESPONSIBLE': '',
-            'DATE': due_date,
+            'DATE': todoist_date,
             'DATE_LANG': 'en',
             'TIMEZONE': '',
             'DURATION': '',

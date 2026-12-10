@@ -47,3 +47,25 @@ def test_priority_mapping(sample_tasks):
 def test_date_mapping(sample_tasks):
     result = map_google_tasks_to_todoist_tasks(sample_tasks, 1, 4, False)
     assert result[0]["DATE"] == "2025-08-01 10:00"
+
+
+def test_date_from_scheduled_time():
+    tasks = [{"id": "a", "title": "A", "status": "needsAction",
+              "scheduled_time": [{"current": True, "start": "2026-03-04T07:30:00Z"}]}]
+    result = map_google_tasks_to_todoist_tasks(tasks, 1, 4, False)
+    assert result[0]["DATE"] == "2026-03-04 07:30"
+
+
+def test_scheduled_time_preferred_over_due():
+    tasks = [{"id": "a", "title": "A", "status": "needsAction",
+              "due": "2026-03-01T00:00:00Z",
+              "scheduled_time": [{"current": False, "start": "2026-03-02T09:00:00Z"},
+                                 {"current": True, "start": "2026-03-03T10:00:00Z"}]}]
+    result = map_google_tasks_to_todoist_tasks(tasks, 1, 4, False)
+    assert result[0]["DATE"] == "2026-03-03 10:00"
+
+
+def test_no_date():
+    tasks = [{"id": "a", "title": "A", "status": "needsAction"}]
+    result = map_google_tasks_to_todoist_tasks(tasks, 1, 4, False)
+    assert result[0]["DATE"] == ""

@@ -1,0 +1,42 @@
+"""Reading dates from Google Tasks and writing them in Todoist's formats."""
+from datetime import datetime
+from typing import NamedTuple
+
+
+def parse_google_datetime(value):
+    """Parses a Google Tasks RFC 3339 timestamp, returning None if it is invalid."""
+    try:
+        return datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except (AttributeError, ValueError):
+        return None
+
+
+def _scheduled_time(task):
+    """The task's `scheduled_time` (preferring the entry marked `current`), or None."""
+    entries = task.get('scheduled_time') or []
+    entry = next((e for e in entries if e.get('current')), entries[0] if entries else None)
+    if entry and 'start' in entry:
+        return parse_google_datetime(entry['start'])
+    return None
+
+
+class TaskDates(NamedTuple):
+    """A task's dates, as aware datetimes or None."""
+    scheduled: datetime | None
+    due: datetime | None
+
+
+def get_task_dates(task):
+    """
+    Returns a task's TaskDates.
+
+    The scheduled date comes from `scheduled_time`, where Google Takeout stores
+    it; older exports only have `due`, which then serves as the scheduled date.
+    When both are present, `due` is returned separately so it can be kept as a
+    deadline.
+    """
+    scheduled = _scheduled_time(task)
+    due = parse_google_datetime(task['due']) if 'due' in task else None
+    if scheduled is None:
+        return TaskDates(due, None)
+    return TaskDates(scheduled, due)
