@@ -1,4 +1,5 @@
 import argparse
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from .converter import convert_google_tasks_to_todoist
 
 def main():
@@ -7,10 +8,18 @@ def main():
     parser.add_argument("--starred-priority", type=int, default=2, help="Priority for starred tasks (1-4).")
     parser.add_argument("--non-starred-priority", type=int, default=4, help="Priority for non-starred tasks (1-4).")
     parser.add_argument("--include-completed", action="store_true", help="Include completed tasks in the export.")
+    parser.add_argument("--timezone", help="IANA timezone for task dates, e.g. Europe/Berlin (default: system timezone).")
     
     args = parser.parse_args()
-    
-    convert_google_tasks_to_todoist(args.input_file, args.starred_priority, args.non_starred_priority, args.include_completed)
+
+    timezone = None
+    if args.timezone:
+        try:
+            timezone = ZoneInfo(args.timezone)
+        except (ZoneInfoNotFoundError, ValueError):
+            parser.error(f"unknown timezone: {args.timezone}")
+
+    convert_google_tasks_to_todoist(args.input_file, args.starred_priority, args.non_starred_priority, args.include_completed, timezone)
 
 if __name__ == "__main__":
     main()

@@ -40,3 +40,25 @@ def get_task_dates(task):
     if scheduled is None:
         return TaskDates(due, None)
     return TaskDates(scheduled, due)
+
+
+def is_midnight(value):
+    """
+    Whether a local time is exactly midnight, which is how Google Tasks stores
+    tasks without a time of day.
+    """
+    return (value.hour, value.minute, value.second) == (0, 0, 0)
+
+
+def format_local_date(day, time=None):
+    """Formats a date, and a time of day unless it is None, for Todoist's DATE column."""
+    return day.isoformat() + (f' {time.strftime("%H:%M")}' if time is not None else '')
+
+
+def format_todoist_date(value, timezone=None):
+    """
+    Formats an aware datetime for Todoist's DATE column in the given timezone
+    (the system timezone when None); midnight becomes a date-only task.
+    """
+    local = value.astimezone(timezone)
+    return format_local_date(local.date(), None if is_midnight(local) else local.time())

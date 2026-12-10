@@ -1,4 +1,6 @@
 import pytest
+from datetime import timezone
+from zoneinfo import ZoneInfo
 from google_tasks_to_todoist.converter import map_google_tasks_to_todoist_tasks
 
 @pytest.fixture
@@ -19,7 +21,7 @@ def sample_tasks():
 
 
 def test_map_google_tasks_to_todoist_tasks_basic(sample_tasks):
-    result = map_google_tasks_to_todoist_tasks(sample_tasks, 1, 4, False)
+    result = map_google_tasks_to_todoist_tasks(sample_tasks, 1, 4, False, timezone.utc)
     assert len(result) == 3
     assert result[0]["CONTENT"] == "Top-level task"
     assert result[1]["CONTENT"] == "Subtask"
@@ -27,32 +29,32 @@ def test_map_google_tasks_to_todoist_tasks_basic(sample_tasks):
 
 
 def test_map_google_tasks_to_todoist_tasks_include_completed(sample_tasks):
-    result = map_google_tasks_to_todoist_tasks(sample_tasks, 1, 4, True)
+    result = map_google_tasks_to_todoist_tasks(sample_tasks, 1, 4, True, timezone.utc)
     assert len(result) == 4
     assert result[2]["CONTENT"] == "Completed task"
 
 
 def test_subtask_indentation(sample_tasks):
-    result = map_google_tasks_to_todoist_tasks(sample_tasks, 1, 4, False)
+    result = map_google_tasks_to_todoist_tasks(sample_tasks, 1, 4, False, timezone.utc)
     assert result[0]["INDENT"] == 1
     assert result[1]["INDENT"] == 2
 
 
 def test_priority_mapping(sample_tasks):
-    result = map_google_tasks_to_todoist_tasks(sample_tasks, 1, 4, False)
+    result = map_google_tasks_to_todoist_tasks(sample_tasks, 1, 4, False, timezone.utc)
     assert result[0]["PRIORITY"] == 1
     assert result[1]["PRIORITY"] == 4
 
 
 def test_date_mapping(sample_tasks):
-    result = map_google_tasks_to_todoist_tasks(sample_tasks, 1, 4, False)
+    result = map_google_tasks_to_todoist_tasks(sample_tasks, 1, 4, False, timezone.utc)
     assert result[0]["DATE"] == "2025-08-01 10:00"
 
 
 def test_date_from_scheduled_time():
     tasks = [{"id": "a", "title": "A", "status": "needsAction",
               "scheduled_time": [{"current": True, "start": "2026-03-04T07:30:00Z"}]}]
-    result = map_google_tasks_to_todoist_tasks(tasks, 1, 4, False)
+    result = map_google_tasks_to_todoist_tasks(tasks, 1, 4, False, timezone.utc)
     assert result[0]["DATE"] == "2026-03-04 07:30"
 
 
@@ -61,11 +63,29 @@ def test_scheduled_time_preferred_over_due():
               "due": "2026-03-01T00:00:00Z",
               "scheduled_time": [{"current": False, "start": "2026-03-02T09:00:00Z"},
                                  {"current": True, "start": "2026-03-03T10:00:00Z"}]}]
-    result = map_google_tasks_to_todoist_tasks(tasks, 1, 4, False)
+    result = map_google_tasks_to_todoist_tasks(tasks, 1, 4, False, timezone.utc)
     assert result[0]["DATE"] == "2026-03-03 10:00"
 
 
 def test_no_date():
     tasks = [{"id": "a", "title": "A", "status": "needsAction"}]
-    result = map_google_tasks_to_todoist_tasks(tasks, 1, 4, False)
+    result = map_google_tasks_to_todoist_tasks(tasks, 1, 4, False, timezone.utc)
     assert result[0]["DATE"] == ""
+
+
+def test_date_converted_to_timezone():
+    tasks = [{"id": "a", "title": "A", "status": "needsAction",
+              "scheduled_time": [{"current": True, "start": "2026-03-04T07:30:00Z"}]}]
+    result = map_google_tasks_to_todoist_tasks(tasks, 1, 4, False, ZoneInfo("Asia/Jerusalem"))
+    assert result[0]["DATE"] == "2026-03-04 09:30"
+
+
+@pytest.mark.parametrize("start, expected", [
+    ("2026-01-14T22:00:00Z", "2026-01-15"),  # winter, UTC+2
+    ("2026-07-14T21:00:00Z", "2026-07-15"),  # summer, UTC+3
+])
+def test_local_midnight_is_date_only(start, expected):
+    tasks = [{"id": "a", "title": "A", "status": "needsAction",
+              "scheduled_time": [{"current": True, "start": start}]}]
+    result = map_google_tasks_to_todoist_tasks(tasks, 1, 4, False, ZoneInfo("Asia/Jerusalem"))
+    assert result[0]["DATE"] == expected
