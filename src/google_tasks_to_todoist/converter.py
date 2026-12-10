@@ -2,10 +2,15 @@ import csv
 import json
 import os
 
-from .dates import format_todoist_date, get_task_dates
+from .dates import format_todoist_date, format_todoist_day, get_task_dates
 
 
-def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_priority, include_completed, timezone=None):
+def append_note(description, note):
+    """Adds a paragraph to a task description."""
+    return f'{description}\n\n{note}' if description else note
+
+
+def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_priority, include_completed, timezone=None, use_deadlines=False):
     """
     Maps Google Tasks data to a list of Todoist task dictionaries.
 
@@ -15,6 +20,8 @@ def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_
         non_starred_priority (int): Priority for non-starred tasks.
         include_completed (bool): Whether to include completed tasks.
         timezone (tzinfo): Timezone for task dates; the system timezone when None.
+        use_deadlines (bool): Export Google due dates as Todoist deadlines (a
+            Todoist Pro feature) instead of noting them in the description.
 
     Returns:
         list: A list of dictionaries, where each dictionary represents a Todoist task.
@@ -64,8 +71,16 @@ def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_
         
         indent = get_indent_level(task['id'])
 
-        scheduled = get_task_dates(task).scheduled
+        scheduled, due = get_task_dates(task)
         todoist_date = format_todoist_date(scheduled, timezone) if scheduled is not None else ''
+
+        deadline = ''
+        if due is not None:
+            due_day = format_todoist_day(due, timezone)
+            if use_deadlines:
+                deadline = due_day
+            else:
+                description = append_note(description, f'Google due date: {due_day}')
 
         tasks_to_export.append({
             'TYPE': 'task',
@@ -80,12 +95,12 @@ def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_
             'TIMEZONE': '',
             'DURATION': '',
             'DURATION_UNIT': '',
-            'DEADLINE': '',
-            'DEADLINE_LANG': ''
+            'DEADLINE': deadline,
+            'DEADLINE_LANG': 'en' if deadline else ''
         })
     return tasks_to_export
 
-def convert_google_tasks_to_todoist(input_file, starred_priority, non_starred_priority, include_completed, timezone=None):
+def convert_google_tasks_to_todoist(input_file, starred_priority, non_starred_priority, include_completed, timezone=None, use_deadlines=False):
     """
     Converts a Google Tasks JSON export to Todoist CSV files.
 
@@ -95,6 +110,7 @@ def convert_google_tasks_to_todoist(input_file, starred_priority, non_starred_pr
         non_starred_priority (int): Priority for non-starred tasks.
         include_completed (bool): Whether to include completed tasks.
         timezone (tzinfo): Timezone for task dates; the system timezone when None.
+        use_deadlines (bool): Export Google due dates as Todoist deadlines.
     """
     output_dir = os.path.dirname(input_file)
 
@@ -106,7 +122,7 @@ def convert_google_tasks_to_todoist(input_file, starred_priority, non_starred_pr
         csv_filename = os.path.join(output_dir, f"{list_title}.csv")
 
         tasks = task_list.get('items', [])
-        tasks_to_export = map_google_tasks_to_todoist_tasks(tasks, starred_priority, non_starred_priority, include_completed, timezone)
+        tasks_to_export = map_google_tasks_to_todoist_tasks(tasks, starred_priority, non_starred_priority, include_completed, timezone, use_deadlines)
 
         if tasks_to_export:
             with open(csv_filename, 'w', newline='', encoding='utf-8') as csvfile:

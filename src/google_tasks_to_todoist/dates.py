@@ -62,3 +62,8 @@ def format_todoist_date(value, timezone=None):
     """
     local = value.astimezone(timezone)
     return format_local_date(local.date(), None if is_midnight(local) else local.time())
+
+
+def format_todoist_day(value, timezone=None):
+    """Formats an aware datetime as a date in the given timezone, e.g. for Todoist's DEADLINE column."""
+    return value.astimezone(timezone).strftime('%Y-%m-%d')

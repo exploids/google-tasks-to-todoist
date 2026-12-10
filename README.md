@@ -2,7 +2,7 @@
 
 A command-line utility to convert your Google Tasks JSON exports into a CSV format compatible with Todoist, making it easier to migrate your tasks.
 
-If you're switching from Google Tasks to Todoist, you've likely discovered that there's no direct way to import your tasks. This tool bridges that gap by converting your Google Tasks data into a structured CSV file that Todoist can import, preserving your task lists, titles, and due dates.
+If you're switching from Google Tasks to Todoist, you've likely discovered that there's no direct way to import your tasks. This tool bridges that gap by converting your Google Tasks data into a structured CSV file that Todoist can import, preserving your task lists, titles and dates. Google due dates are kept as Todoist deadlines (with `--use-deadlines`) or noted in the task description.
 
 ## Usage
 
@@ -25,6 +25,7 @@ The script will generate a separate CSV file for each of your task lists. These 
 -   `--starred-priority PRIORITY`: Set the priority for starred tasks. The default is `2`. (1: highest priority, 4: lowest priority)
 -   `--non-starred-priority PRIORITY`: Set the priority for non-starred tasks. The default is `4`. (1: highest priority, 4: lowest priority)
 -   `--include-completed`: Include completed tasks in the export. By default, they are not included.
+-   `--use-deadlines`: Export Google due dates as Todoist deadlines. Deadlines are only available on Todoist's Pro and Business plans; on the free plan, Todoist warns during the import and drops them. Without this option, a task's Google due date is added to its description instead.
 -   `--timezone TIMEZONE`: The timezone to convert task dates to, as an IANA name such as `Europe/Berlin`. The default is your system timezone. Google stores tasks without a time at midnight, so tasks scheduled at exactly midnight become date-only tasks in Todoist.
 
 ## How to Get Your Google Tasks Data
