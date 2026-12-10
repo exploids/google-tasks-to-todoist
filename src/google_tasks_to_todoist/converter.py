@@ -7,9 +7,29 @@ from .dates import format_todoist_date, format_todoist_day, get_task_dates
 from .recurring_tasks import TaskPlan, plan_recurring_tasks
 
 
+LINK_TYPE_NAMES = {'keep': 'Google Keep', 'email': 'Email'}
+
+
 def append_note(description, note):
     """Adds a paragraph to a task description."""
     return f'{description}\n\n{note}' if description else note
+
+
+def links_note(task):
+    """
+    Describes the task's `links` (e.g. the Google Keep note it was created
+    from), one per line, or returns '' if it has none.
+    """
+    lines = []
+    for link in task.get('links', []):
+        if not link.get('link'):
+            continue
+        name = LINK_TYPE_NAMES.get(link.get('type'), 'Link')
+        desc = (link.get('desc') or '').strip()
+        if desc and desc != link['link']:
+            name = f'{name} ({desc})'
+        lines.append(f"{name}: {link['link']}")
+    return '\n'.join(lines)
 
 
 def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_priority, include_completed, timezone=None, use_deadlines=False,
@@ -79,6 +99,9 @@ def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_
 
         content = task.get('title', '')
         description = task.get('notes', '')
+        links = links_note(task)
+        if links:
+            description = append_note(description, links)
         priority = starred_priority if task.get('starred') else non_starred_priority
         
         indent = get_indent_level(task['id'])

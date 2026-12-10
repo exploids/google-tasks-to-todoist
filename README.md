@@ -2,7 +2,7 @@
 
 A command-line utility to convert your Google Tasks JSON exports into a CSV format compatible with Todoist, making it easier to migrate your tasks.
 
-If you're switching from Google Tasks to Todoist, you've likely discovered that there's no direct way to import your tasks. This tool bridges that gap by converting your Google Tasks data into a structured CSV file that Todoist can import, preserving your task lists, titles and dates. Google due dates are kept as Todoist deadlines (with `--use-deadlines`) or noted in the task description.
+If you're switching from Google Tasks to Todoist, you've likely discovered that there's no direct way to import your tasks. This tool bridges that gap by converting your Google Tasks data into a structured CSV file that Todoist can import, preserving your task lists, titles, notes and dates. Links attached to a task, such as the Google Keep note it was created from, are added to its description. Google due dates are kept as Todoist deadlines (with `--use-deadlines`) or noted in the task description.
 
 ## Usage
 

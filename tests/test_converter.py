@@ -117,3 +117,19 @@ def test_due_without_scheduled_time_is_the_date():
     assert result[0]["DATE"] == "2026-02-24"
     assert result[0]["DEADLINE"] == ""
     assert result[0]["DESCRIPTION"] == ""
+
+
+def test_links_added_to_description():
+    keep = "https://keep.google.com/u/0/#NOTE/abc"
+    tasks = [
+        {"id": "a", "title": "A", "status": "needsAction",
+         "links": [{"link": keep, "is_creation_point": True, "type": "keep"}]},
+        {"id": "b", "title": "B", "status": "needsAction", "notes": "Notes",
+         "links": [{"link": keep, "type": "keep"},
+                   {"link": "https://mail.google.com/mail/#x", "type": "email", "desc": "Re: Homework "},
+                   {"link": "https://example.com/p", "type": "unknown", "desc": "https://example.com/p"}]},
+    ]
+    result = map_google_tasks_to_todoist_tasks(tasks, 1, 4, False, timezone.utc)
+    assert result[0]["DESCRIPTION"] == f"Google Keep: {keep}"
+    assert result[1]["DESCRIPTION"] == (
+        f"Notes\n\nGoogle Keep: {keep}\nEmail (Re: Homework): https://mail.google.com/mail/#x\nLink: https://example.com/p")
