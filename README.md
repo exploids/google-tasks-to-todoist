@@ -48,9 +48,18 @@ This command will:
 -   **Exclude completed tasks** (since `--include-completed` is not present).
 -   **Generate CSV files** for each task list, which you can then import into Todoist.
 
-## Limitations on Recurring Tasks
+## Recurring Tasks
 
-Please note that Google's Takeout export for Tasks does not include information about recurring tasks. As a result, all tasks converted by this utility will be non-recurring.
+Google Takeout exports every occurrence of a recurring task as a separate task, together with the rule it repeats by. The converter turns each active rule into a single recurring Todoist task (for example `every mon, thu at 08:00 starting 2026-12-14`):
+
+-   The title, notes and time come from the latest open occurrence, and older occurrences are dropped. If no occurrence is open, the task starts at the rule's next date.
+-   Past occurrences that were never completed are hidden in Google Tasks, and are not exported.
+-   Completed occurrences of a rule that is still repeating are dropped, even with `--include-completed`: Todoist cannot import them as past completions of the recurring task.
+-   The time of a recurring task is taken in its rule's own timezone, not `--timezone`. One-off tasks kept from ended rules use `--timezone`, like any other task.
+-   Rules with an end date or a maximum number of occurrences end at the same date in Todoist.
+-   Rules that were stopped or have already ended are not exported as recurring tasks. Only their latest open occurrence is exported, as a one-off task with the original rule in its description. Their completed occurrences are exported like any other completed task.
+
+Todoist cannot repeat on a weekday of the month every few months (such as "the last Friday every 6 months"). Such tasks repeat every few months from their start date instead, drifting off the weekday over time, and are labeled `@recurrence-approximate`. Rules with no Todoist equivalent at all are exported as one-off tasks labeled `@recurrence-unknown`. In both cases the original rule is added to the task's description and a warning is printed, so you can fix them by hand.
 
 ## Development
 

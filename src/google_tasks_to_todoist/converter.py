@@ -1,8 +1,10 @@
 import csv
 import json
 import os
+from datetime import date
 
 from .dates import format_todoist_date, format_todoist_day, get_task_dates
+from .recurring_tasks import TaskPlan, plan_recurring_tasks
 
 
 def append_note(description, note):
@@ -10,7 +12,8 @@ def append_note(description, note):
     return f'{description}\n\n{note}' if description else note
 
 
-def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_priority, include_completed, timezone=None, use_deadlines=False):
+def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_priority, include_completed, timezone=None, use_deadlines=False,
+                                      recurrences=(), today=None):
     """
     Maps Google Tasks data to a list of Todoist task dictionaries.
 
@@ -22,6 +25,9 @@ def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_
         timezone (tzinfo): Timezone for task dates; the system timezone when None.
         use_deadlines (bool): Export Google due dates as Todoist deadlines (a
             Todoist Pro feature) instead of noting them in the description.
+        recurrences (list): The task list's Google Tasks recurrence rules.
+        today (date): The current date, deciding which recurring tasks have
+            ended; today's date when None.
 
     Returns:
         list: A list of dictionaries, where each dictionary represents a Todoist task.
@@ -61,8 +67,14 @@ def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_
         indent_levels[task_id] = parent_indent + 1
         return indent_levels[task_id]
 
+    recurring = plan_recurring_tasks(tasks_data, recurrences, today or date.today(), timezone)
+
     for task in tasks_data:
-        if not include_completed and task.get('status') == 'completed':
+        if task['id'] in recurring.dropped:
+            continue
+        plan = recurring.plans.get(task['id'], TaskPlan())
+        if (task['id'] not in recurring.plans and not include_completed
+                and task.get('status') == 'completed'):
             continue
 
         content = task.get('title', '')
@@ -81,6 +93,13 @@ def map_google_tasks_to_todoist_tasks(tasks_data, starred_priority, non_starred_
                 deadline = due_day
             else:
                 description = append_note(description, f'Google due date: {due_day}')
+
+        if plan.date is not None:
+            todoist_date = plan.date
+        if plan.label:
+            content = f'{content} @{plan.label}'
+        if plan.note:
+            description = append_note(description, plan.note)
 
         tasks_to_export.append({
             'TYPE': 'task',
@@ -122,7 +141,8 @@ def convert_google_tasks_to_todoist(input_file, starred_priority, non_starred_pr
         csv_filename = os.path.join(output_dir, f"{list_title}.csv")
 
         tasks = task_list.get('items', [])
-        tasks_to_export = map_google_tasks_to_todoist_tasks(tasks, starred_priority, non_starred_priority, include_completed, timezone, use_deadlines)
+        tasks_to_export = map_google_tasks_to_todoist_tasks(tasks, starred_priority, non_starred_priority, include_completed, timezone, use_deadlines,
+                                                            recurrences=task_list.get('recurrences', []))
 
         if tasks_to_export:
             with open(csv_filename, 'w', newline='', encoding='utf-8') as csvfile:

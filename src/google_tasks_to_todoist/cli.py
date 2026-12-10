@@ -1,4 +1,5 @@
 import argparse
+import logging
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from .converter import convert_google_tasks_to_todoist
 
@@ -19,6 +20,8 @@ def main():
             timezone = ZoneInfo(args.timezone)
         except (ZoneInfoNotFoundError, ValueError):
             parser.error(f"unknown timezone: {args.timezone}")
+
+    logging.basicConfig(format='%(levelname)s: %(message)s', level=logging.WARNING)
 
     convert_google_tasks_to_todoist(args.input_file, args.starred_priority, args.non_starred_priority, args.include_completed, timezone, args.use_deadlines)
 
