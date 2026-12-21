@@ -2,7 +2,7 @@
 
 A command-line utility to convert your Google Tasks JSON exports into a CSV format compatible with Todoist, making it easier to migrate your tasks.
 
-If you're switching from Google Tasks to Todoist, you've likely discovered that there's no direct way to import your tasks. This tool bridges that gap by converting your Google Tasks data into a structured CSV file that Todoist can import, preserving your task lists, titles, and due dates.
+If you're switching from Google Tasks to Todoist, you've likely discovered that there's no direct way to import your tasks. This tool bridges that gap by converting your Google Tasks data into a structured CSV file that Todoist can import, preserving your task lists, titles, notes and dates. Links attached to a task, such as the Google Keep note it was created from, are added to its description. Google due dates are kept as Todoist deadlines (with `--use-deadlines`) or noted in the task description.
 
 ## Usage
 
@@ -25,6 +25,8 @@ The script will generate a separate CSV file for each of your task lists. These 
 -   `--starred-priority PRIORITY`: Set the priority for starred tasks. The default is `2`. (1: highest priority, 4: lowest priority)
 -   `--non-starred-priority PRIORITY`: Set the priority for non-starred tasks. The default is `4`. (1: highest priority, 4: lowest priority)
 -   `--include-completed`: Include completed tasks in the export. By default, they are not included.
+-   `--use-deadlines`: Export Google due dates as Todoist deadlines. Deadlines are only available on Todoist's Pro and Business plans; on the free plan, Todoist warns during the import and drops them. Without this option, a task's Google due date is added to its description instead.
+-   `--timezone TIMEZONE`: The timezone to convert task dates to, as an IANA name such as `Europe/Berlin`. The default is your system timezone. Google stores tasks without a time at midnight, so tasks scheduled at exactly midnight become date-only tasks in Todoist.
 
 ## How to Get Your Google Tasks Data
 
@@ -46,9 +48,18 @@ This command will:
 -   **Exclude completed tasks** (since `--include-completed` is not present).
 -   **Generate CSV files** for each task list, which you can then import into Todoist.
 
-## Limitations on Recurring Tasks
+## Recurring Tasks
 
-Please note that Google's Takeout export for Tasks does not include information about recurring tasks. As a result, all tasks converted by this utility will be non-recurring.
+Google Takeout exports every occurrence of a recurring task as a separate task, together with the rule it repeats by. The converter turns each active rule into a single recurring Todoist task (for example `every mon, thu at 08:00 starting 2026-12-14`):
+
+-   The title, notes and time come from the latest open occurrence, and older occurrences are dropped. If no occurrence is open, the task starts at the rule's next date.
+-   Past occurrences that were never completed are hidden in Google Tasks, and are not exported.
+-   Completed occurrences of a rule that is still repeating are dropped, even with `--include-completed`: Todoist cannot import them as past completions of the recurring task.
+-   The time of a recurring task is taken in its rule's own timezone, not `--timezone`. One-off tasks kept from ended rules use `--timezone`, like any other task.
+-   Rules with an end date or a maximum number of occurrences end at the same date in Todoist.
+-   Rules that were stopped or have already ended are not exported as recurring tasks. Only their latest open occurrence is exported, as a one-off task with the original rule in its description. Their completed occurrences are exported like any other completed task.
+
+Todoist cannot repeat on a weekday of the month every few months (such as "the last Friday every 6 months"). Such tasks repeat every few months from their start date instead, drifting off the weekday over time, and are labeled `@recurrence-approximate`. Rules with no Todoist equivalent at all are exported as one-off tasks labeled `@recurrence-unknown`. In both cases the original rule is added to the task's description and a warning is printed, so you can fix them by hand.
 
 ## Development
 
